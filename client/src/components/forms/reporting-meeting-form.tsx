@@ -9,16 +9,19 @@ export function ReportingMeetingForm({ onSubmit, path }: { onSubmit: () => void,
   const { addFormData, currentUser } = useStore();
   const { register, handleSubmit } = useForm();
 
-  const onSave = (data: any) => {
-    addFormData({
-      id: Math.random().toString(),
-      type: 'reporting_meeting',
-      data,
-      submittedBy: { name: currentUser!.name, role: currentUser!.role },
-      submittedAt: new Date().toISOString(),
-      path
-    });
-    onSubmit();
+  const onSave = async (data: any) => {
+    try {
+      await addFormData({
+        type: 'reporting_meeting',
+        data,
+        submittedBy: { name: currentUser!.name, role: currentUser!.role },
+        submittedAt: new Date().toISOString(),
+        path
+      });
+      onSubmit();
+    } catch (error) {
+      console.error('Submit failed:', error);
+    }
   };
 
   return (

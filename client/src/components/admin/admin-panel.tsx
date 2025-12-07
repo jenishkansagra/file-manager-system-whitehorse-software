@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStore, User, Role } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,46 +11,62 @@ import { Plus, Trash2, Key, Folder, Edit } from "lucide-react";
 import { format } from "date-fns";
 
 export function AdminPanel() {
-  const { users, clients, createUser, createClient, deleteUser, updateUser, formData } = useStore();
+  const { users, clients, createUser, createClient, deleteUser, updateUser, formData, loadUsers, loadClients, loadFormData } = useStore();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
   const [isEditPasswordOpen, setIsEditPasswordOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadUsers();
+    loadClients();
+    loadFormData();
+  }, []);
 
   // Forms State
   const [newClient, setNewClient] = useState({ name: '', email: '', password: '' });
   const [newUser, setNewUser] = useState({ name: '', email: '', role: 'reels', password: '' });
   const [passwordUpdate, setPasswordUpdate] = useState('');
 
-  const handleCreateClient = (e: React.FormEvent) => {
+  const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
-    createClient({
-      id: Math.random().toString(),
-      name: newClient.name,
-      email: newClient.email,
-      folderName: newClient.name.replace(/\s+/g, '_')
-    }, newClient.password);
-    setIsAddClientOpen(false);
-    setNewClient({ name: '', email: '', password: '' });
+    try {
+      await createClient({
+        name: newClient.name,
+        email: newClient.email,
+        folderName: newClient.name.replace(/\s+/g, '_')
+      }, newClient.password);
+      setIsAddClientOpen(false);
+      setNewClient({ name: '', email: '', password: '' });
+    } catch (error) {
+      console.error('Create client failed:', error);
+    }
   };
 
-  const handleCreateUser = (e: React.FormEvent) => {
+  const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    createUser({
-      id: Math.random().toString(),
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role as Role,
-      password: newUser.password
-    });
-    setIsAddUserOpen(false);
-    setNewUser({ name: '', email: '', role: 'reels', password: '' });
+    try {
+      await createUser({
+        name: newUser.name,
+        email: newUser.email,
+        role: newUser.role as Role,
+        password: newUser.password
+      });
+      setIsAddUserOpen(false);
+      setNewUser({ name: '', email: '', role: 'reels', password: '' });
+    } catch (error) {
+      console.error('Create user failed:', error);
+    }
   };
 
-  const handleUpdatePassword = (userId: string) => {
+  const handleUpdatePassword = async (userId: string) => {
     if (passwordUpdate) {
-      updateUser(userId, { password: passwordUpdate });
-      setIsEditPasswordOpen(null);
-      setPasswordUpdate('');
+      try {
+        await updateUser(userId, { password: passwordUpdate } as any);
+        setIsEditPasswordOpen(null);
+        setPasswordUpdate('');
+      } catch (error) {
+        console.error('Update password failed:', error);
+      }
     }
   };
 
@@ -143,7 +159,13 @@ export function AdminPanel() {
                       </DialogContent>
                     </Dialog>
                     {user.role !== 'admin' && (
-                        <Button variant="destructive" size="sm" onClick={() => deleteUser(user.id)}>
+                        <Button variant="destructive" size="sm" onClick={async () => {
+                          try {
+                            await deleteUser(user.id);
+                          } catch (error) {
+                            console.error('Delete user failed:', error);
+                          }
+                        }}>
                             <Trash2 className="w-4 h-4" />
                         </Button>
                     )}

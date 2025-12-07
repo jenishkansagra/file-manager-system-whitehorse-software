@@ -6,23 +6,24 @@ import { AdminPanel } from "@/components/admin/admin-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, User, LogIn, Lock } from "lucide-react";
+import { Shield, User, LogIn, Lock, Loader2 } from "lucide-react";
 
 // --- Login Page ---
 function LoginPage() {
-  const { login } = useStore();
+  const { login, error: storeError, clearError, isLoading } = useStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  useEffect(() => {
+    clearError();
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = login(email, password);
-    if (!success) {
-        setError("Invalid email or password");
-    }
+    clearError();
+    await login(email, password);
   };
 
   return (
@@ -55,10 +56,10 @@ function LoginPage() {
                 required 
               />
             </div>
-            {error && <p className="text-sm text-destructive font-medium">{error}</p>}
-            <Button type="submit" className="w-full gap-2 font-semibold">
-              <LogIn className="w-4 h-4" />
-              Sign In
+            {storeError && <p className="text-sm text-destructive font-medium">{storeError}</p>}
+            <Button type="submit" className="w-full gap-2 font-semibold" disabled={isLoading} data-testid="button-login">
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+              {isLoading ? "Signing In..." : "Sign In"}
             </Button>
           </form>
         </CardContent>
@@ -191,7 +192,23 @@ function Dashboard() {
 }
 
 function App() {
-  const { currentUser } = useStore();
+  const { currentUser, checkAuth, isLoading } = useStore();
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  useEffect(() => {
+    checkAuth().finally(() => setIsInitializing(false));
+  }, []);
+
+  if (isInitializing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-secondary/30">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Switch>

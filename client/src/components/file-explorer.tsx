@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStore, FileMetadata, FormDataItem } from "@/lib/store";
 import { Folder, File as FileIcon, Upload, Plus, ChevronRight, Download, Trash2, Eye, Edit, Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,12 +46,18 @@ const getAcceptedFileTypes = (featureId: string) => {
 
 export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
   const [path, setPath] = useState<string[]>([]); // [Year, Month]
-  const { files, formData, addFile, deleteFile, currentUser, clients } = useStore();
+  const { files, formData, addFile, deleteFile, currentUser, clients, loadFiles, loadFormData, loadClients } = useStore();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAddDataOpen, setIsAddDataOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<FileMetadata | null>(null);
 
   const isDirectView = DIRECT_VIEW_FEATURES.includes(featureId);
+
+  useEffect(() => {
+    loadFiles();
+    loadFormData();
+    loadClients();
+  }, []);
 
   const [selectedClientId, setSelectedClientId] = useState<string | null>(
     currentUser?.role === 'client' ? currentUser.clientId! : null
@@ -110,28 +116,31 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
 
   const clientDetails = currentClient?.details;
 
-  const handleFileUpload = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleFileUpload = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const fileInput = form.elements.namedItem('file') as HTMLInputElement;
     const file = fileInput.files?.[0];
 
     if (file && currentUser) {
-      addFile({
-        id: Math.random().toString(),
-        name: file.name,
-        type: file.type,
-        size: `${(file.size / 1024).toFixed(1)} KB`,
-        url: URL.createObjectURL(file),
-        uploadedBy: {
-          name: currentUser.name,
-          role: currentUser.role,
-          email: currentUser.email
-        },
-        uploadedAt: new Date().toISOString(),
-        path: currentPathString
-      });
-      setIsUploadOpen(false);
+      try {
+        await addFile({
+          name: file.name,
+          type: file.type,
+          size: `${(file.size / 1024).toFixed(1)} KB`,
+          url: URL.createObjectURL(file),
+          uploadedBy: {
+            name: currentUser.name,
+            role: currentUser.role,
+            email: currentUser.email
+          },
+          uploadedAt: new Date().toISOString(),
+          path: currentPathString
+        });
+        setIsUploadOpen(false);
+      } catch (error) {
+        console.error('Upload failed:', error);
+      }
     }
   };
 
@@ -362,7 +371,13 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
                             <p className="font-medium text-sm truncate" title={file.name}>{file.name}</p>
                             {allowedActions.delete && (
                               <button 
-                                onClick={() => deleteFile(file.id)}
+                                onClick={async () => {
+                                  try {
+                                    await deleteFile(file.id);
+                                  } catch (error) {
+                                    console.error('Delete failed:', error);
+                                  }
+                                }}
                                 className="text-muted-foreground hover:text-destructive transition-colors"
                               >
                                 <Trash2 className="w-4 h-4" />

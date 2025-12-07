@@ -9,16 +9,19 @@ export function PodcastForm({ onSubmit, path }: { onSubmit: () => void, path: st
   const { addFormData, currentUser } = useStore();
   const { register, handleSubmit } = useForm();
 
-  const onSave = (data: any) => {
-    addFormData({
-      id: Math.random().toString(),
-      type: 'podcast',
-      data,
-      submittedBy: { name: currentUser!.name, role: currentUser!.role },
-      submittedAt: new Date().toISOString(),
-      path
-    });
-    onSubmit();
+  const onSave = async (data: any) => {
+    try {
+      await addFormData({
+        type: 'podcast',
+        data,
+        submittedBy: { name: currentUser!.name, role: currentUser!.role },
+        submittedAt: new Date().toISOString(),
+        path
+      });
+      onSubmit();
+    } catch (error) {
+      console.error('Submit failed:', error);
+    }
   };
 
   return (

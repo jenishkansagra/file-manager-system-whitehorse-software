@@ -9,9 +9,13 @@ export function ClientDetailsForm({ onSubmit, clientId }: { onSubmit: () => void
   const { updateClientDetails } = useStore();
   const { register, handleSubmit } = useForm();
 
-  const onSave = (data: any) => {
-    updateClientDetails(clientId, data);
-    onSubmit();
+  const onSave = async (data: any) => {
+    try {
+      await updateClientDetails(clientId, data);
+      onSubmit();
+    } catch (error) {
+      console.error('Update failed:', error);
+    }
   };
 
   return (

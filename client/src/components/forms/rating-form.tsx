@@ -19,17 +19,20 @@ export function RatingForm({ onSubmit, path }: { onSubmit: () => void, path: str
     setRatings(prev => ({ ...prev, [category]: value }));
   };
 
-  const onSave = (e: React.FormEvent) => {
+  const onSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    addFormData({
-      id: Math.random().toString(),
-      type: 'rating',
-      data: ratings,
-      submittedBy: { name: currentUser!.name, role: currentUser!.role },
-      submittedAt: new Date().toISOString(),
-      path
-    });
-    onSubmit();
+    try {
+      await addFormData({
+        type: 'rating',
+        data: ratings,
+        submittedBy: { name: currentUser!.name, role: currentUser!.role },
+        submittedAt: new Date().toISOString(),
+        path
+      });
+      onSubmit();
+    } catch (error) {
+      console.error('Submit failed:', error);
+    }
   };
 
   const StarRating = ({ category, value }: { category: keyof typeof ratings, value: number }) => (

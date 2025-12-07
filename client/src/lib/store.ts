@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { api, ApiError } from './api';
 
 // --- Types ---
 
@@ -10,16 +10,14 @@ export interface User {
   name: string;
   email: string;
   role: Role;
-  clientId?: string; // If role is client
-  password?: string; // Mock password storage
+  clientId?: string;
 }
 
 export interface Client {
   id: string;
   name: string;
   email: string;
-  folderName: string; // The root folder name for this client
-  // Client Details Form Data
+  folderName: string;
   details?: ClientDetails;
 }
 
@@ -40,7 +38,7 @@ export interface FileMetadata {
   id: string;
   name: string;
   type: string;
-  url: string; // Mock URL
+  url: string;
   size: string;
   uploadedBy: {
     name: string;
@@ -48,7 +46,7 @@ export interface FileMetadata {
     email: string;
   };
   uploadedAt: string;
-  path: string; // e.g., "ClientName/2024/January/Reels"
+  path: string;
 }
 
 export interface FormDataItem {
@@ -71,104 +69,232 @@ interface AppState {
   clients: Client[];
   files: FileMetadata[];
   formData: FormDataItem[];
+  isLoading: boolean;
+  error: string | null;
   
   // Actions
-  login: (email: string, password?: string) => boolean; // Simplified login
-  logout: () => void;
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  checkAuth: () => Promise<void>;
   
   // File/Data Actions
-  addFile: (file: FileMetadata) => void;
-  deleteFile: (fileId: string) => void;
-  addFormData: (item: FormDataItem) => void;
+  loadFiles: (filters?: { type?: string; path?: string }) => Promise<void>;
+  addFile: (file: Omit<FileMetadata, 'id'>) => Promise<void>;
+  deleteFile: (fileId: string) => Promise<void>;
+  
+  loadFormData: (filters?: { type?: string; path?: string }) => Promise<void>;
+  addFormData: (item: Omit<FormDataItem, 'id'>) => Promise<void>;
   
   // Admin Actions
-  createUser: (user: User) => void;
-  updateUser: (id: string, updates: Partial<User>) => void;
-  deleteUser: (id: string) => void;
-  createClient: (client: Client, password?: string) => void;
+  loadUsers: () => Promise<void>;
+  createUser: (user: Omit<User, 'id'> & { password: string }) => Promise<void>;
+  updateUser: (id: string, updates: Partial<User>) => Promise<void>;
+  deleteUser: (id: string) => Promise<void>;
+  
+  loadClients: () => Promise<void>;
+  createClient: (client: Omit<Client, 'id'>, password?: string) => Promise<void>;
   
   // Client Actions
-  updateClientDetails: (clientId: string, details: ClientDetails) => void;
+  updateClientDetails: (clientId: string, details: ClientDetails) => Promise<void>;
+  
+  // Error handling
+  clearError: () => void;
 }
 
-// Initial Mock Data
-const MOCK_CLIENTS: Client[] = [
-  { id: 'c1', name: 'Dr. Smith Clinic', email: 'smith@clinic.com', folderName: 'Dr_Smith_Clinic' },
-  { id: 'c2', name: 'Wellness Center', email: 'info@wellness.com', folderName: 'Wellness_Center' },
-];
+export const useStore = create<AppState>((set, get) => ({
+  currentUser: null,
+  users: [],
+  clients: [],
+  files: [],
+  formData: [],
+  isLoading: false,
+  error: null,
 
-const MOCK_USERS: User[] = [
-  { id: 'u1', name: 'Admin User', email: 'admin@agency.com', role: 'admin', password: '123' },
-  { id: 'u2', name: 'Reels Creator', email: 'reels@agency.com', role: 'reels', password: '123' },
-  { id: 'u3', name: 'Graphics Designer', email: 'graphics@agency.com', role: 'graphics', password: '123' },
-  { id: 'u4', name: 'Social Manager', email: 'social@agency.com', role: 'social_media', password: '123' },
-  { id: 'u5', name: 'Sales Rep', email: 'sales@agency.com', role: 'sales', password: '123' },
-  { id: 'u6', name: 'Dr. Smith', email: 'smith@clinic.com', role: 'client', clientId: 'c1', password: '123' },
-];
+  clearError: () => set({ error: null }),
 
-export const useStore = create<AppState>()(
-  persist(
-    (set, get) => ({
-      currentUser: null,
-      users: MOCK_USERS,
-      clients: MOCK_CLIENTS,
-      files: [],
-      formData: [],
-
-      login: (email, password) => {
-        const user = get().users.find(u => u.email === email);
-        // For prototype, we accept if password matches or if no password provided (legacy/demo mode)
-        // In real app, strict password check
-        if (user) {
-           if (password && user.password && user.password !== password) {
-               return false;
-           }
-           set({ currentUser: user });
-           return true;
-        }
-        return false;
-      },
-
-      logout: () => set({ currentUser: null }),
-
-      addFile: (file) => set(state => ({ files: [...state.files, file] })),
-      
-      deleteFile: (fileId) => set(state => ({ files: state.files.filter(f => f.id !== fileId) })),
-
-      addFormData: (item) => set(state => ({ formData: [...state.formData, item] })),
-
-      createUser: (user) => set(state => ({ users: [...state.users, user] })),
-
-      updateUser: (id, updates) => set(state => ({
-        users: state.users.map(u => u.id === id ? { ...u, ...updates } : u),
-        // Update current user if it's the same person
-        currentUser: state.currentUser?.id === id ? { ...state.currentUser, ...updates } : state.currentUser
-      })),
-
-      deleteUser: (id) => set(state => ({ users: state.users.filter(u => u.id !== id) })),
-
-      createClient: (client, password) => {
-        const newUser: User = {
-            id: Math.random().toString(),
-            name: client.name,
-            email: client.email,
-            role: 'client',
-            clientId: client.id,
-            password: password || '123' // Default password
-        };
-        set(state => ({ 
-            clients: [...state.clients, client],
-            users: [...state.users, newUser]
-        }));
-      },
-
-      updateClientDetails: (clientId, details) => set(state => ({
-        clients: state.clients.map(c => c.id === clientId ? { ...c, details: { ...c.details, ...details } } : c)
-      })),
-
-    }),
-    {
-      name: 'agency-app-storage',
+  checkAuth: async () => {
+    try {
+      set({ isLoading: true, error: null });
+      const user = await api.auth.me();
+      set({ currentUser: user, isLoading: false });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        set({ currentUser: null, isLoading: false });
+      } else {
+        set({ isLoading: false });
+      }
     }
-  )
-);
+  },
+
+  login: async (email, password) => {
+    try {
+      set({ isLoading: true, error: null });
+      const user = await api.auth.login(email, password);
+      set({ currentUser: user, isLoading: false });
+      return true;
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Login failed';
+      set({ error: message, isLoading: false });
+      return false;
+    }
+  },
+
+  logout: async () => {
+    try {
+      set({ isLoading: true, error: null });
+      await api.auth.logout();
+      set({ currentUser: null, users: [], clients: [], files: [], formData: [], isLoading: false });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Logout failed';
+      set({ error: message, isLoading: false });
+    }
+  },
+
+  loadFiles: async (filters) => {
+    try {
+      set({ isLoading: true, error: null });
+      const files = await api.files.getAll(filters);
+      set({ files, isLoading: false });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to load files';
+      set({ error: message, isLoading: false });
+    }
+  },
+
+  addFile: async (file) => {
+    try {
+      set({ isLoading: true, error: null });
+      const newFile = await api.files.create(file);
+      set(state => ({ files: [...state.files, newFile], isLoading: false }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to add file';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  deleteFile: async (fileId) => {
+    try {
+      set({ isLoading: true, error: null });
+      await api.files.delete(fileId);
+      set(state => ({ files: state.files.filter(f => f.id !== fileId), isLoading: false }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to delete file';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  loadFormData: async (filters) => {
+    try {
+      set({ isLoading: true, error: null });
+      const formData = await api.formData.getAll(filters);
+      set({ formData, isLoading: false });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to load form data';
+      set({ error: message, isLoading: false });
+    }
+  },
+
+  addFormData: async (item) => {
+    try {
+      set({ isLoading: true, error: null });
+      const newItem = await api.formData.create(item);
+      set(state => ({ formData: [...state.formData, newItem], isLoading: false }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to submit form data';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  loadUsers: async () => {
+    try {
+      set({ isLoading: true, error: null });
+      const users = await api.users.getAll();
+      set({ users, isLoading: false });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to load users';
+      set({ error: message, isLoading: false });
+    }
+  },
+
+  createUser: async (user) => {
+    try {
+      set({ isLoading: true, error: null });
+      const newUser = await api.users.create(user);
+      set(state => ({ users: [...state.users, newUser], isLoading: false }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to create user';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  updateUser: async (id, updates) => {
+    try {
+      set({ isLoading: true, error: null });
+      const updatedUser = await api.users.update(id, updates);
+      set(state => ({
+        users: state.users.map(u => u.id === id ? updatedUser : u),
+        currentUser: state.currentUser?.id === id ? updatedUser : state.currentUser,
+        isLoading: false,
+      }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to update user';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  deleteUser: async (id) => {
+    try {
+      set({ isLoading: true, error: null });
+      await api.users.delete(id);
+      set(state => ({ users: state.users.filter(u => u.id !== id), isLoading: false }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to delete user';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  loadClients: async () => {
+    try {
+      set({ isLoading: true, error: null });
+      const clients = await api.clients.getAll();
+      set({ clients, isLoading: false });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to load clients';
+      set({ error: message, isLoading: false });
+    }
+  },
+
+  createClient: async (client, password) => {
+    try {
+      set({ isLoading: true, error: null });
+      const newClient = await api.clients.create({ ...client, password });
+      set(state => ({ clients: [...state.clients, newClient], isLoading: false }));
+      await get().loadUsers();
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to create client';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+
+  updateClientDetails: async (clientId, details) => {
+    try {
+      set({ isLoading: true, error: null });
+      const updatedClient = await api.clients.updateDetails(clientId, details);
+      set(state => ({
+        clients: state.clients.map(c => c.id === clientId ? updatedClient : c),
+        isLoading: false,
+      }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to update client details';
+      set({ error: message, isLoading: false });
+      throw error;
+    }
+  },
+}));

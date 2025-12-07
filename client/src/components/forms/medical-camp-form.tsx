@@ -8,16 +8,19 @@ export function MedicalCampForm({ onSubmit, path }: { onSubmit: () => void, path
   const { addFormData, currentUser } = useStore();
   const { register, handleSubmit } = useForm();
 
-  const onSave = (data: any) => {
-    addFormData({
-      id: Math.random().toString(),
-      type: 'medical_camp',
-      data,
-      submittedBy: { name: currentUser!.name, role: currentUser!.role },
-      submittedAt: new Date().toISOString(),
-      path
-    });
-    onSubmit();
+  const onSave = async (data: any) => {
+    try {
+      await addFormData({
+        type: 'medical_camp',
+        data,
+        submittedBy: { name: currentUser!.name, role: currentUser!.role },
+        submittedAt: new Date().toISOString(),
+        path
+      });
+      onSubmit();
+    } catch (error) {
+      console.error('Submit failed:', error);
+    }
   };
 
   return (
