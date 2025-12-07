@@ -279,7 +279,7 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
                                 <div>
                                     <h4 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Contact</h4>
                                     <p>{clientDetails.contactNos}</p>
-                                    <p>{clientDetails.email}</p> {/* from client obj */}
+                                    <p>{currentClient?.email}</p> {/* from client obj */}
                                     <a href={clientDetails.website} target="_blank" className="text-primary hover:underline">{clientDetails.website}</a>
                                 </div>
                                 <div>

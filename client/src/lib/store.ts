@@ -11,6 +11,7 @@ export interface User {
   email: string;
   role: Role;
   clientId?: string; // If role is client
+  password?: string; // Mock password storage
 }
 
 export interface Client {
@@ -72,12 +73,21 @@ interface AppState {
   formData: FormDataItem[];
   
   // Actions
-  login: (email: string, role?: Role) => void; // Simplified login for prototype
+  login: (email: string, password?: string) => boolean; // Simplified login
   logout: () => void;
+  
+  // File/Data Actions
   addFile: (file: FileMetadata) => void;
   deleteFile: (fileId: string) => void;
   addFormData: (item: FormDataItem) => void;
-  createClient: (client: Client) => void;
+  
+  // Admin Actions
+  createUser: (user: User) => void;
+  updateUser: (id: string, updates: Partial<User>) => void;
+  deleteUser: (id: string) => void;
+  createClient: (client: Client, password?: string) => void;
+  
+  // Client Actions
   updateClientDetails: (clientId: string, details: ClientDetails) => void;
 }
 
@@ -88,12 +98,12 @@ const MOCK_CLIENTS: Client[] = [
 ];
 
 const MOCK_USERS: User[] = [
-  { id: 'u1', name: 'Admin User', email: 'admin@agency.com', role: 'admin' },
-  { id: 'u2', name: 'Reels Creator', email: 'reels@agency.com', role: 'reels' },
-  { id: 'u3', name: 'Graphics Designer', email: 'graphics@agency.com', role: 'graphics' },
-  { id: 'u4', name: 'Social Manager', email: 'social@agency.com', role: 'social_media' },
-  { id: 'u5', name: 'Sales Rep', email: 'sales@agency.com', role: 'sales' },
-  { id: 'u6', name: 'Dr. Smith', email: 'smith@clinic.com', role: 'client', clientId: 'c1' },
+  { id: 'u1', name: 'Admin User', email: 'admin@agency.com', role: 'admin', password: '123' },
+  { id: 'u2', name: 'Reels Creator', email: 'reels@agency.com', role: 'reels', password: '123' },
+  { id: 'u3', name: 'Graphics Designer', email: 'graphics@agency.com', role: 'graphics', password: '123' },
+  { id: 'u4', name: 'Social Manager', email: 'social@agency.com', role: 'social_media', password: '123' },
+  { id: 'u5', name: 'Sales Rep', email: 'sales@agency.com', role: 'sales', password: '123' },
+  { id: 'u6', name: 'Dr. Smith', email: 'smith@clinic.com', role: 'client', clientId: 'c1', password: '123' },
 ];
 
 export const useStore = create<AppState>()(
@@ -105,15 +115,18 @@ export const useStore = create<AppState>()(
       files: [],
       formData: [],
 
-      login: (email, role) => {
+      login: (email, password) => {
         const user = get().users.find(u => u.email === email);
+        // For prototype, we accept if password matches or if no password provided (legacy/demo mode)
+        // In real app, strict password check
         if (user) {
-          set({ currentUser: user });
-        } else if (role && email) {
-             // Auto create for demo if not exists and role provided (mostly for testing)
-             const newUser = { id: Math.random().toString(), name: email.split('@')[0], email, role };
-             set(state => ({ currentUser: newUser, users: [...state.users, newUser] }));
+           if (password && user.password && user.password !== password) {
+               return false;
+           }
+           set({ currentUser: user });
+           return true;
         }
+        return false;
       },
 
       logout: () => set({ currentUser: null }),
@@ -124,14 +137,24 @@ export const useStore = create<AppState>()(
 
       addFormData: (item) => set(state => ({ formData: [...state.formData, item] })),
 
-      createClient: (client) => {
-        // Also create a user for this client
+      createUser: (user) => set(state => ({ users: [...state.users, user] })),
+
+      updateUser: (id, updates) => set(state => ({
+        users: state.users.map(u => u.id === id ? { ...u, ...updates } : u),
+        // Update current user if it's the same person
+        currentUser: state.currentUser?.id === id ? { ...state.currentUser, ...updates } : state.currentUser
+      })),
+
+      deleteUser: (id) => set(state => ({ users: state.users.filter(u => u.id !== id) })),
+
+      createClient: (client, password) => {
         const newUser: User = {
             id: Math.random().toString(),
             name: client.name,
             email: client.email,
             role: 'client',
-            clientId: client.id
+            clientId: client.id,
+            password: password || '123' // Default password
         };
         set(state => ({ 
             clients: [...state.clients, client],

@@ -19,25 +19,101 @@ import {
   Video,
   Star,
   LogOut,
-  ChevronRight
+  Settings,
+  ShieldCheck
 } from "lucide-react";
 
 const SIDEBAR_ITEMS = [
-  { icon: Film, label: "Reels", id: "reels", roles: ["admin", "reels"] },
-  { icon: ImageIcon, label: "Graphics", id: "graphics", roles: ["admin", "graphics"] },
-  { icon: BarChart, label: "GMB Report", id: "gmb_report", roles: ["admin", "social_media", "sales"] },
-  { icon: Search, label: "SEO Report", id: "seo_report", roles: ["admin", "social_media", "sales"] },
-  { icon: FileText, label: "Project Report", id: "project_report", roles: ["admin", "social_media", "sales"] },
-  { icon: Mic, label: "Podcasts", id: "podcasts", roles: ["admin", "social_media", "sales", "reels"] }, // Check overlap
-  { icon: Stethoscope, label: "Medical Camps", id: "medical_camps", roles: ["admin", "social_media"] },
-  { icon: Users, label: "Reporting Meeting", id: "reporting_meeting", roles: ["admin", "sales"] },
-  { icon: FileSignature, label: "Agreement", id: "agreement", roles: ["admin", "sales"] },
-  { icon: Calendar, label: "Festival Posts", id: "festival_posts", roles: ["admin", "graphics"] },
-  { icon: UserCircle, label: "Client Details", id: "client_details", roles: ["admin", "client"] },
-  { icon: LifeBuoy, label: "Support", id: "support", roles: ["admin", "client"] },
-  { icon: MessageSquare, label: "Client Suggestion", id: "suggestion", roles: ["admin", "client"] },
-  { icon: Video, label: "Client Video Shoot", id: "video_shoot", roles: ["admin", "client"] },
-  { icon: Star, label: "Rating", id: "rating", roles: ["admin", "client"] },
+  { 
+    icon: Film, 
+    label: "Reels", 
+    id: "reels", 
+    roles: ["admin", "reels", "client"] 
+  },
+  { 
+    icon: ImageIcon, 
+    label: "Graphics", 
+    id: "graphics", 
+    roles: ["admin", "graphics", "client"] 
+  },
+  { 
+    icon: BarChart, 
+    label: "GMB Report", 
+    id: "gmb_report", 
+    roles: ["admin", "social_media", "sales", "client"] 
+  },
+  { 
+    icon: Search, 
+    label: "SEO Report", 
+    id: "seo_report", 
+    roles: ["admin", "social_media", "sales", "client"] 
+  },
+  { 
+    icon: FileText, 
+    label: "Project Report", 
+    id: "project_report", 
+    roles: ["admin", "social_media", "sales", "client"] 
+  },
+  { 
+    icon: Mic, 
+    label: "Podcasts", 
+    id: "podcasts", 
+    roles: ["admin", "social_media", "sales", "reels", "client"] 
+  },
+  { 
+    icon: Stethoscope, 
+    label: "Medical Camps", 
+    id: "medical_camps", 
+    roles: ["admin", "social_media", "reels", "graphics", "client"] // Visible to Reels/Graphics too
+  },
+  { 
+    icon: Users, 
+    label: "Reporting Meeting", 
+    id: "reporting_meeting", 
+    roles: ["admin", "sales", "client"] 
+  },
+  { 
+    icon: FileSignature, 
+    label: "Agreement", 
+    id: "agreement", 
+    roles: ["admin", "sales", "client"] 
+  },
+  { 
+    icon: Calendar, 
+    label: "Festival Posts", 
+    id: "festival_posts", 
+    roles: ["admin", "graphics", "client"] 
+  },
+  { 
+    icon: UserCircle, 
+    label: "Client Details", 
+    id: "client_details", 
+    roles: ["admin", "client", "reels", "graphics"] 
+  },
+  { 
+    icon: LifeBuoy, 
+    label: "Support", 
+    id: "support", 
+    roles: ["admin", "client"] 
+  },
+  { 
+    icon: MessageSquare, 
+    label: "Client Suggestion", 
+    id: "suggestion", 
+    roles: ["admin", "client"] 
+  },
+  { 
+    icon: Video, 
+    label: "Client Video Shoot", 
+    id: "video_shoot", 
+    roles: ["admin", "client", "reels", "graphics"] 
+  },
+  { 
+    icon: Star, 
+    label: "Rating", 
+    id: "rating", 
+    roles: ["admin", "client"] 
+  },
 ];
 
 export function Sidebar() {
@@ -65,6 +141,24 @@ export function Sidebar() {
       </div>
 
       <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1 scrollbar-thin">
+        {currentUser.role === 'admin' && (
+          <Link href="/admin">
+            <a className={cn(
+              "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all mb-4 border border-primary/20",
+              location === "/admin" 
+                ? "bg-primary/10 text-primary" 
+                : "text-foreground hover:bg-secondary"
+            )}>
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              Admin Panel
+            </a>
+          </Link>
+        )}
+
+        <div className="text-xs font-semibold text-muted-foreground px-3 mb-2 uppercase tracking-wider">
+          Modules
+        </div>
+
         {filteredItems.map((item) => {
           const isActive = location.includes(`/${item.id}`);
           return (
