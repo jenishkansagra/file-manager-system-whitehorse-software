@@ -61,6 +61,14 @@ export interface FormDataItem {
   path: string;
 }
 
+export interface LoginLog {
+  id: string;
+  userId: string;
+  email: string;
+  timestamp: string;
+  ipAddress?: string;
+}
+
 // --- Store ---
 
 interface AppState {
@@ -69,6 +77,7 @@ interface AppState {
   clients: Client[];
   files: FileMetadata[];
   formData: FormDataItem[];
+  loginLogs: LoginLog[];
   isLoading: boolean;
   error: string | null;
   
@@ -94,6 +103,8 @@ interface AppState {
   loadClients: () => Promise<void>;
   createClient: (client: Omit<Client, 'id'>, password?: string) => Promise<void>;
   
+  loadLoginLogs: (userId?: string) => Promise<void>;
+  
   // Client Actions
   updateClientDetails: (clientId: string, details: ClientDetails) => Promise<void>;
   
@@ -107,6 +118,7 @@ export const useStore = create<AppState>((set, get) => ({
   clients: [],
   files: [],
   formData: [],
+  loginLogs: [],
   isLoading: false,
   error: null,
 
@@ -143,7 +155,7 @@ export const useStore = create<AppState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
       await api.auth.logout();
-      set({ currentUser: null, users: [], clients: [], files: [], formData: [], isLoading: false });
+      set({ currentUser: null, users: [], clients: [], files: [], formData: [], loginLogs: [], isLoading: false });
     } catch (error) {
       const message = error instanceof ApiError ? error.message : 'Logout failed';
       set({ error: message, isLoading: false });
@@ -295,6 +307,17 @@ export const useStore = create<AppState>((set, get) => ({
       const message = error instanceof ApiError ? error.message : 'Failed to update client details';
       set({ error: message, isLoading: false });
       throw error;
+    }
+  },
+
+  loadLoginLogs: async (userId) => {
+    try {
+      set({ isLoading: true, error: null });
+      const loginLogs = await api.loginLogs.getAll(userId);
+      set({ loginLogs, isLoading: false });
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : 'Failed to load login logs';
+      set({ error: message, isLoading: false });
     }
   },
 }));

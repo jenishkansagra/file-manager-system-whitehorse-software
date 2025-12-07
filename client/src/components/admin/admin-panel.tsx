@@ -7,19 +7,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, Key, Folder, Edit } from "lucide-react";
+import { Plus, Trash2, Key, Folder, Edit, Clock } from "lucide-react";
 import { format } from "date-fns";
 
 export function AdminPanel() {
-  const { users, clients, createUser, createClient, deleteUser, updateUser, formData, loadUsers, loadClients, loadFormData } = useStore();
+  const { users, clients, createUser, createClient, deleteUser, updateUser, formData, loginLogs, loadUsers, loadClients, loadFormData, loadLoginLogs } = useStore();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isAddClientOpen, setIsAddClientOpen] = useState(false);
   const [isEditPasswordOpen, setIsEditPasswordOpen] = useState<string | null>(null);
+  const [selectedUserFilter, setSelectedUserFilter] = useState<string>('');
 
   useEffect(() => {
     loadUsers();
     loadClients();
     loadFormData();
+    loadLoginLogs();
   }, []);
 
   // Forms State
@@ -75,6 +77,21 @@ export function AdminPanel() {
     ['support', 'suggestion', 'rating'].includes(item.type)
   );
 
+  // Filter login logs by selected user
+  const filteredLoginLogs = selectedUserFilter 
+    ? loginLogs.filter(log => log.userId === selectedUserFilter)
+    : loginLogs;
+
+  // Handle filter change
+  const handleUserFilterChange = (userId: string) => {
+    setSelectedUserFilter(userId);
+    if (userId) {
+      loadLoginLogs(userId);
+    } else {
+      loadLoginLogs();
+    }
+  };
+
   return (
     <div className="p-8 space-y-8">
       <div>
@@ -83,10 +100,11 @@ export function AdminPanel() {
       </div>
 
       <Tabs defaultValue="users" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 max-w-md mb-8">
+        <TabsList className="grid w-full grid-cols-4 max-w-2xl mb-8">
           <TabsTrigger value="users">System Users</TabsTrigger>
           <TabsTrigger value="clients">Client Accounts</TabsTrigger>
           <TabsTrigger value="submissions">Submissions</TabsTrigger>
+          <TabsTrigger value="login-logs">Login Logs</TabsTrigger>
         </TabsList>
 
         {/* --- USERS TAB --- */}
@@ -277,6 +295,73 @@ export function AdminPanel() {
                     </Card>
                 ))}
             </div>
+        </TabsContent>
+
+        {/* --- LOGIN LOGS TAB --- */}
+        <TabsContent value="login-logs" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Login Activity Logs</h2>
+            <div className="flex gap-2 items-center">
+              <Label htmlFor="user-filter" className="text-sm">Filter by User:</Label>
+              <Select value={selectedUserFilter} onValueChange={handleUserFilterChange}>
+                <SelectTrigger id="user-filter" className="w-[250px]" data-testid="select-user-filter">
+                  <SelectValue placeholder="All Users" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="" data-testid="option-all-users">All Users</SelectItem>
+                  {users.map(user => (
+                    <SelectItem key={user.id} value={user.id} data-testid={`option-user-${user.id}`}>
+                      {user.name} ({user.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5" />
+                Login History
+              </CardTitle>
+              <CardDescription>
+                {selectedUserFilter 
+                  ? `Showing logs for ${users.find(u => u.id === selectedUserFilter)?.name || 'selected user'}` 
+                  : `Showing all login attempts (${filteredLoginLogs.length} total)`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {filteredLoginLogs.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8" data-testid="text-no-logs">No login logs found.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="border-b">
+                      <tr className="text-left text-sm text-muted-foreground">
+                        <th className="pb-3 font-medium">Email</th>
+                        <th className="pb-3 font-medium">Timestamp</th>
+                        <th className="pb-3 font-medium">IP Address</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredLoginLogs.map(log => (
+                        <tr key={log.id} className="border-b last:border-0" data-testid={`row-login-log-${log.id}`}>
+                          <td className="py-3" data-testid={`text-email-${log.id}`}>{log.email}</td>
+                          <td className="py-3 text-sm text-muted-foreground" data-testid={`text-timestamp-${log.id}`}>
+                            {format(new Date(log.timestamp), 'PPpp')}
+                          </td>
+                          <td className="py-3 text-sm font-mono text-muted-foreground" data-testid={`text-ip-${log.id}`}>
+                            {log.ipAddress || 'N/A'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
       </Tabs>
