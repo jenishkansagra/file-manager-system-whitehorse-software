@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useStore, FileMetadata, FormDataItem } from "@/lib/store";
-import { Folder, File as FileIcon, Upload, Plus, ChevronRight, Download, Trash2, Eye, Edit } from "lucide-react";
+import { Folder, File as FileIcon, Upload, Plus, ChevronRight, Download, Trash2, Eye, Edit, Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -36,12 +36,21 @@ const MONTHS = [
 
 const DIRECT_VIEW_FEATURES = ['client_details', 'support', 'suggestion', 'rating'];
 
+// Helper to determine accepted file types based on feature
+const getAcceptedFileTypes = (featureId: string) => {
+  if (featureId === 'reels' || featureId === 'video_shoot') return "video/*";
+  if (featureId === 'graphics' || featureId === 'festival_posts') return "image/*";
+  if (featureId.includes('report') || featureId === 'agreement') return ".pdf,.doc,.docx,.xls,.xlsx,.csv";
+  return "*"; // Default
+};
+
 export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
   const [path, setPath] = useState<string[]>([]); // [Year, Month]
   const { files, formData, addFile, deleteFile, currentUser, clients } = useStore();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAddDataOpen, setIsAddDataOpen] = useState(false);
-  
+  const [previewFile, setPreviewFile] = useState<FileMetadata | null>(null);
+
   const isDirectView = DIRECT_VIEW_FEATURES.includes(featureId);
 
   const [selectedClientId, setSelectedClientId] = useState<string | null>(
@@ -80,7 +89,6 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
   };
 
   // Content Rendering
-  // If direct view, we force level 2 (content) logic, but without path filters for Year/Month
   const currentLevel = isDirectView ? 2 : path.length; 
 
   // Filter Files/Data for current path
@@ -88,23 +96,18 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
     ? `${currentClient?.folderName}/${featureId}` // No Year/Month
     : `${currentClient?.folderName}/${path[0] || ''}/${path[1] || ''}/${featureId}`;
   
-  // For Direct Views, we filter loosely (just by client and feature)
-  // For Folder Views, we filter strictly by full path
   const currentFiles = files.filter(f => 
     isDirectView 
-      ? f.path.startsWith(`${currentClient?.folderName}`) && f.path.endsWith(featureId) // Simplified check
+      ? f.path.startsWith(`${currentClient?.folderName}`) && f.path.endsWith(featureId)
       : f.path === currentPathString
   );
   
   const currentData = formData.filter(f => 
-    isDirectView
-     ? f.path.includes(featureId) && f.submittedBy.role === 'client' || f.path === currentPathString // Show all for this feature/client
+     isDirectView
+     ? f.path.startsWith(`${currentClient?.folderName}`) && f.path.includes(featureId) // Only current client's data
      : f.path === currentPathString
   );
-  // Note: simplified filter logic for prototype. In real app, we'd query by clientId + featureId.
-  // Here we rely on 'path' string. 
 
-  // Special handling for Client Details (it's stored in client object, not formData list typically, but let's support both)
   const clientDetails = currentClient?.details;
 
   const handleFileUpload = (e: React.FormEvent<HTMLFormElement>) => {
@@ -130,6 +133,15 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
       });
       setIsUploadOpen(false);
     }
+  };
+
+  const handleDownload = (file: FileMetadata) => {
+    const link = document.createElement('a');
+    link.href = file.url;
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -198,7 +210,16 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
                   <form onSubmit={handleFileUpload} className="space-y-4">
                     <div>
                       <Label htmlFor="file">Select File</Label>
-                      <Input id="file" name="file" type="file" required />
+                      <Input 
+                        id="file" 
+                        name="file" 
+                        type="file" 
+                        accept={getAcceptedFileTypes(featureId)}
+                        required 
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Accepted: {getAcceptedFileTypes(featureId) === '*' ? 'All files' : getAcceptedFileTypes(featureId)}
+                      </p>
                     </div>
                     <Button type="submit" className="w-full">Upload</Button>
                   </form>
@@ -266,8 +287,8 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
               {featureId === 'client_details' && clientDetails && (
                 <div className="bg-card border rounded-xl p-8 shadow-sm max-w-4xl mx-auto">
                     <div className="flex items-start gap-6">
-                        <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center text-3xl font-bold text-primary">
-                            {clientDetails.logo ? <img src={clientDetails.logo} className="w-full h-full object-cover rounded-full"/> : clientDetails.doctorName?.[0]}
+                        <div className="w-24 h-24 bg-secondary rounded-full flex items-center justify-center text-3xl font-bold text-primary overflow-hidden">
+                            {clientDetails.logo ? <img src={clientDetails.logo} className="w-full h-full object-cover"/> : clientDetails.doctorName?.[0]}
                         </div>
                         <div className="flex-1 space-y-4">
                             <div>
@@ -279,7 +300,7 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
                                 <div>
                                     <h4 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Contact</h4>
                                     <p>{clientDetails.contactNos}</p>
-                                    <p>{currentClient?.email}</p> {/* from client obj */}
+                                    <p>{currentClient?.email}</p>
                                     <a href={clientDetails.website} target="_blank" className="text-primary hover:underline">{clientDetails.website}</a>
                                 </div>
                                 <div>
@@ -308,16 +329,28 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
                         <div className="aspect-video bg-secondary/30 flex items-center justify-center relative overflow-hidden">
                           {file.type.startsWith('image/') ? (
                             <img src={file.url} alt={file.name} className="w-full h-full object-cover" />
+                          ) : file.type.startsWith('video/') ? (
+                             <video src={file.url} className="w-full h-full object-cover" />
                           ) : (
                             <FileIcon className="w-12 h-12 text-muted-foreground" />
                           )}
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                              {allowedActions.download && (
-                               <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full">
+                               <Button 
+                                 size="icon" 
+                                 variant="secondary" 
+                                 className="h-8 w-8 rounded-full"
+                                 onClick={() => handleDownload(file)}
+                               >
                                  <Download className="w-4 h-4" />
                                </Button>
                              )}
-                             <Button size="icon" variant="secondary" className="h-8 w-8 rounded-full">
+                             <Button 
+                                size="icon" 
+                                variant="secondary" 
+                                className="h-8 w-8 rounded-full"
+                                onClick={() => setPreviewFile(file)}
+                             >
                                <Eye className="w-4 h-4" />
                              </Button>
                           </div>
@@ -365,10 +398,28 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
                             <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium uppercase">{item.type.replace('_', ' ')}</span>
                             <span className="text-xs text-muted-foreground">{format(new Date(item.submittedAt), 'PP p')}</span>
                           </div>
-                          <pre className="text-sm bg-secondary/50 p-3 rounded-md overflow-x-auto">
-                            {JSON.stringify(item.data, null, 2)}
-                          </pre>
-                          <p className="text-xs text-muted-foreground mt-2">Submitted by {item.submittedBy.name}</p>
+                          
+                          {/* Rating Specific View */}
+                          {item.type === 'rating' ? (
+                              <div className="grid grid-cols-2 gap-4">
+                                  {Object.entries(item.data).map(([key, val]) => (
+                                      <div key={key} className="flex justify-between items-center border-b pb-1">
+                                          <span className="capitalize text-sm font-medium">{key.replace('_', ' ')}</span>
+                                          <div className="flex text-yellow-400">
+                                              {[...Array(5)].map((_, i) => (
+                                                  <Star key={i} className={cn("w-4 h-4", i < (val as number) ? "fill-current" : "text-gray-200 fill-none")} />
+                                              ))}
+                                          </div>
+                                      </div>
+                                  ))}
+                              </div>
+                          ) : (
+                              <pre className="text-sm bg-secondary/50 p-3 rounded-md overflow-x-auto whitespace-pre-wrap font-sans">
+                                {JSON.stringify(item.data, null, 2)}
+                              </pre>
+                          )}
+
+                          <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">Submitted by {item.submittedBy.name}</p>
                        </div>
                      ))}
                    </div>
@@ -385,6 +436,44 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
           )}
         </AnimatePresence>
       </div>
+
+      {/* File Preview Modal */}
+      <Dialog open={!!previewFile} onOpenChange={(open) => !open && setPreviewFile(null)}>
+        <DialogContent className="max-w-4xl w-full h-[80vh] flex flex-col p-0 overflow-hidden bg-black/90 border-none text-white">
+             <div className="absolute top-4 right-4 z-50">
+                 <Button variant="ghost" size="icon" onClick={() => setPreviewFile(null)} className="text-white hover:bg-white/20 rounded-full">
+                     <X className="w-6 h-6" />
+                 </Button>
+             </div>
+             <div className="flex-1 flex items-center justify-center overflow-auto p-4">
+                 {previewFile?.type.startsWith('image/') ? (
+                     <img src={previewFile.url} alt={previewFile.name} className="max-w-full max-h-full object-contain" />
+                 ) : previewFile?.type.startsWith('video/') ? (
+                     <video src={previewFile.url} controls className="max-w-full max-h-full" />
+                 ) : (
+                     <div className="text-center">
+                         <FileIcon className="w-24 h-24 mx-auto mb-4 opacity-50" />
+                         <p className="text-xl font-medium">{previewFile?.name}</p>
+                         <p className="text-sm opacity-70 mt-2">Preview not available for this file type.</p>
+                         <Button onClick={() => handleDownload(previewFile!)} className="mt-6" variant="secondary">
+                             Download to View
+                         </Button>
+                     </div>
+                 )}
+             </div>
+             <div className="p-4 bg-black/50 backdrop-blur-sm flex justify-between items-center">
+                 <div>
+                     <p className="font-medium">{previewFile?.name}</p>
+                     <p className="text-sm opacity-70">{previewFile?.size} • Uploaded by {previewFile?.uploadedBy.name}</p>
+                 </div>
+                 {allowedActions.download && (
+                     <Button onClick={() => handleDownload(previewFile!)} variant="outline" className="text-black border-white/20 hover:bg-white hover:text-black">
+                         <Download className="w-4 h-4 mr-2" /> Download
+                     </Button>
+                 )}
+             </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Data Dialogs */}
       <Dialog open={isAddDataOpen} onOpenChange={setIsAddDataOpen}>
@@ -410,11 +499,14 @@ export function FileExplorer({ featureId, allowedActions }: FileExplorerProps) {
            {featureId === 'support' && (
             <SupportForm onSubmit={() => setIsAddDataOpen(false)} path={currentPathString} />
           )}
+          {featureId === 'suggestion' && (
+            <SupportForm onSubmit={() => setIsAddDataOpen(false)} path={currentPathString} /> 
+          )}
            {featureId === 'rating' && (
             <RatingForm onSubmit={() => setIsAddDataOpen(false)} path={currentPathString} />
           )}
           {/* Default fallback if no specific form */}
-          {!['medical_camps', 'podcasts', 'reporting_meeting', 'client_details', 'support', 'rating'].includes(featureId) && (
+          {!['medical_camps', 'podcasts', 'reporting_meeting', 'client_details', 'support', 'suggestion', 'rating'].includes(featureId) && (
             <div className="text-center py-10">No data form configured for this section.</div>
           )}
         </DialogContent>

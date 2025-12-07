@@ -160,8 +160,8 @@ function Dashboard() {
         break;
       case 'client_details':
       case 'video_shoot':
-         // Reels/Graphics can VIEW Client Details/Video Shoot
-         if (['reels', 'graphics'].includes(role)) {
+         // Reels/Graphics/Social/Sales can VIEW Client Details/Video Shoot
+         if (['reels', 'graphics', 'social_media', 'sales'].includes(role)) {
             perms.download = true;
          }
          break;
