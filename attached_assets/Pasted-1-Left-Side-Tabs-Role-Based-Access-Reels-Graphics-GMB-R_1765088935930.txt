@@ -1,0 +1,121 @@
+1. Left-Side Tabs (Role-Based Access)
+
+Reels, Graphics, GMB Report, SEO Report, Project Report, Podcasts, Medical Camps, Reporting Meeting, Agreement, Festival Posts, Client Details, Support, Client Suggestion, Client Video Shoot, Rating.
+
+All tabs must follow the hierarchy:
+Year → Month → Feature Folder
+Inside every month folder: Upload Files + Add Data.
+All files & data must be stored permanently with uploader metadata.
+
+2. Roles & Permissions (Single Roles Only)
+Admin
+
+Full control everywhere
+
+Can create users & clients
+
+Can delete any file/data
+
+Can see all client submissions
+
+Reels Account
+
+Only access Reels tab
+
+Can Upload & Download files
+
+Cannot delete files
+
+Graphics Account
+
+Access Graphics and Festival Posts
+
+Can Upload & Download files
+
+Cannot delete files
+
+Social Media Account
+
+Access GMB Report, SEO Report, Project Report, Podcasts, Medical Camps
+
+Can Upload/Download/Delete files in GMB, SEO, Project Report
+
+Can Add/Edit/Update data in Podcasts & Medical Camps
+
+Sales Account
+
+Access GMB Report, SEO Report, Project Report, Podcasts, Reporting Meeting, Agreement
+
+Can Upload/Download/Delete files in GMB, SEO, Project Report
+
+Can Add Reporting Meeting data
+
+Can Upload/Delete/Download Agreement files (visible only to respective client)
+
+Client Account
+
+Login to see only their own client folder
+
+Can fill Client Details, Support, Client Suggestion, Rating
+
+Can upload Client Video Shoot (cannot delete)
+
+Cannot access any internal team tabs
+
+Cannot see other clients
+
+3. Automatic Client Folder Creation
+
+When Admin creates a Client Account, system automatically generates:
+
+Client Folder → Year → Month → Feature Folders
+(Feature folders needed for that client’s activities.)
+
+Client logs in and can view/upload only inside their own structure.
+
+4. Feature-Wise Data Forms
+Podcasts:
+
+Date, Topic Name, Duration, Other Details
+
+Medical Camps:
+
+Campaign Name, Start Date, End Date, Type, Received Leads, Conversion, Camp Date
+
+Reporting Meeting:
+
+Field (manual text), Discussion Points, Date, Doctor Name
+
+Client Details:
+
+Logo, Doctor Name, Doctor Photos + Captions, Speciality, Services, Contact Nos, Address, Website, Communication Contacts, Additional Remarks
+
+Support / Client Suggestion:
+
+Name, Message
+
+Client Video Shoot:
+
+Upload only; delete only by admin
+
+Rating:
+
+5-star rating for Graphics, Reels, Social Media, Other Services
+
+5. System Requirements
+
+Role-based login (email + password)
+
+Admin creates all users & assigns roles
+
+Admin creates client accounts + client folder hierarchy auto-generated
+
+Thumbnails for uploaded media
+
+Metadata must include uploader role and name
+
+Permanent storage, only admin can hard-delete
+
+Clients can see only their own folders and data
+
+Admin panel shows Support, Suggestions, Ratings from all clients

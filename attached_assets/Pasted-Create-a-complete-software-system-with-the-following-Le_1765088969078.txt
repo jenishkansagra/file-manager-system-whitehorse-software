@@ -1,0 +1,55 @@
+Create a complete software system with the following:
+
+Left-side tabs: Reels, Graphics, GMB Report, SEO Report, Project Report, Podcasts, Medical Camps, Reporting Meeting, Agreement, Festival Posts, Client Details, Support, Client Suggestion, Client Video Shoot, Rating
+
+Each tab must use a Year → Month → Folder hierarchy.
+
+Inside every month folder there must be Upload Files and Add Data options.
+
+All files & data must be stored permanently and visible to allowed roles.
+
+Roles & Permissions
+
+Reels Account Holder: Upload & download only in Reels.
+
+Graphic Account Holder: Upload & download only in Graphics & Festival Posts.
+
+Social Media + Sales: Upload, download, delete for GMB Report, SEO Report, Project Report.
+
+Reels + Social Media + Sales: Add/edit/update Podcasts data.
+
+Social Media: Add/edit/update Medical Camps data.
+
+Sales: Add Reporting Meeting data; upload/delete/download Agreement (visible only to that client).
+
+Clients: Fill Client Details, submit Support, Client Suggestion, give Ratings, upload Client Video Shoot (but cannot delete).
+
+Admin: Full control everywhere.
+
+Data Forms Needed
+
+Podcasts: Date, Topic Name, Duration, Other Details.
+
+Medical Camps: Campaign Name, Start Date, End Date, Type, Leads, Conversion, Camp Date.
+
+Reporting Meeting: Field Form Text, Discussion Points, Date, Doctor Name.
+
+Client Details: Logo, Doctor Name, Photos (with captions), Speciality, Services, Contacts, Address, Website, Communication Contact, Additional Remarks.
+
+Support & Suggestion: Name + Message.
+
+Client Video Shoot: Upload only; delete by admin only.
+
+Rating: 5-star ratings for Graphics, Reels, Social Media, Other Service.
+
+Overall Requirements
+
+All roles can see what their permissions allow.
+
+All uploads saved under Year → Month → Feature folder.
+
+Data must remain visible in future months/years.
+
+Admin panel must show client submissions (Support, Suggestion, Rating).
+
+Full role-based visibility, permanent storage, and secure access.
